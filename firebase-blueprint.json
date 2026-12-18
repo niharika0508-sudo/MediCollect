@@ -1,0 +1,369 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated clinical facility operator profile and workspace preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Operator display name."
+        },
+        "facilityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Assigned hospital or clinical facility name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["operator", "supervisor"],
+          "description": "Workspace operational role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "facilityName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII record for an authenticated operator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Operator email address."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when PII was last synced."
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "WasteBin": {
+      "title": "WasteBin",
+      "description": "Color-coded biomedical waste receptacle stationed in a clinical ward.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the facility operator managing this bin."
+        },
+        "wardName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Clinical ward or unit location."
+        },
+        "binCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Physical asset code printed on the bin."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["yellow", "red", "white", "blue", "black"],
+          "description": "Biomedical waste segregation color code."
+        },
+        "capacityKg": {
+          "type": "number",
+          "description": "Maximum safe load capacity in kilograms."
+        },
+        "currentWeightKg": {
+          "type": "number",
+          "description": "Current accumulated waste weight in kilograms."
+        },
+        "bagCount": {
+          "type": "integer",
+          "description": "Number of sealed bags or sharps containers currently inside."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "near_full", "pickup_requested"],
+          "description": "Operational fill status of the bin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "wardName",
+        "binCode",
+        "category",
+        "capacityKg",
+        "currentWeightKg",
+        "bagCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WasteManifest": {
+      "title": "WasteManifest",
+      "description": "Traceable biomedical waste collection and treatment manifest entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the operator who logged this manifest."
+        },
+        "binId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent WasteBin document ID."
+        },
+        "manifestCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Barcode / chain-of-custody manifest reference."
+        },
+        "wardName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Originating clinical ward."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["yellow", "red", "white", "blue", "black"],
+          "description": "Biomedical waste segregation color stream."
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Measured batch weight in kilograms."
+        },
+        "bagCount": {
+          "type": "integer",
+          "description": "Number of sealed bags or containers in this batch."
+        },
+        "disposalMethod": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "description": "Designated treatment or disposal protocol."
+        },
+        "handlerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Certified staff member sealing the batch."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 280,
+          "description": "Optional handling or incident remarks."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["segregated", "pickup_scheduled", "dispatched", "treated"],
+          "description": "Chain-of-custody lifecycle status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "binId",
+        "manifestCode",
+        "wardName",
+        "category",
+        "weightKg",
+        "bagCount",
+        "disposalMethod",
+        "handlerName",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PickupSchedule": {
+      "title": "PickupSchedule",
+      "description": "Scheduled biomedical waste transport run and vehicle dispatch record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the operator managing this dispatch."
+        },
+        "routeCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Route identifier."
+        },
+        "facilityZone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Hospital wing or zone covered."
+        },
+        "vehicleNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "description": "Authorized hazmat transport vehicle registration."
+        },
+        "driverName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Assigned certified transport driver."
+        },
+        "categories": {
+          "type": "array",
+          "description": "Waste stream categories covered by this pickup run."
+        },
+        "totalWeightKg": {
+          "type": "number",
+          "description": "Total manifest weight assigned in kilograms."
+        },
+        "manifestCount": {
+          "type": "integer",
+          "description": "Count of manifests scheduled on this run."
+        },
+        "scheduledSlot": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "description": "Scheduled pickup time window."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "in_transit", "completed"],
+          "description": "Dispatch execution status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "routeCode",
+        "facilityZone",
+        "vehicleNumber",
+        "driverName",
+        "categories",
+        "totalWeightKg",
+        "manifestCount",
+        "scheduledSlot",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public/workspace operator profile excluding email PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII record isolated from workspace reads."
+    },
+    "/waste_bins/{binId}": {
+      "schema": { "$ref": "#/entities/WasteBin" },
+      "description": "Ward biomedical waste bins owned by the facility operator."
+    },
+    "/waste_manifests/{manifestId}": {
+      "schema": { "$ref": "#/entities/WasteManifest" },
+      "description": "Chain-of-custody waste manifests linked to a parent WasteBin."
+    },
+    "/pickup_schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/PickupSchedule" },
+      "description": "Scheduled biomedical waste transport dispatches."
+    }
+  }
+}

@@ -1,0 +1,266 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'kshitijsingh4020@gmail.com'
+      );
+    }
+
+    function isValidCategory(cat) {
+      return cat is string && cat in ['yellow', 'red', 'white', 'blue', 'black'];
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'facilityName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'facilityName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.facilityName is string && data.facilityName.size() >= 1 && data.facilityName.size() <= 120
+        && data.role is string && data.role in ['operator', 'supervisor']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWasteBin(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'wardName', 'binCode', 'category', 'capacityKg', 'currentWeightKg', 'bagCount', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'wardName', 'binCode', 'category', 'capacityKg', 'currentWeightKg', 'bagCount', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.wardName is string && data.wardName.size() >= 2 && data.wardName.size() <= 80
+        && data.binCode is string && data.binCode.size() >= 3 && data.binCode.size() <= 24 && data.binCode.matches('^[A-Z0-9\\-]+$')
+        && isValidCategory(data.category)
+        && data.capacityKg is number && data.capacityKg > 0 && data.capacityKg <= 500
+        && data.currentWeightKg is number && data.currentWeightKg >= 0 && data.currentWeightKg <= 500
+        && data.bagCount is int && data.bagCount >= 0 && data.bagCount <= 1000
+        && data.status is string && data.status in ['active', 'near_full', 'pickup_requested']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWasteManifest(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'binId', 'manifestCode', 'wardName', 'category', 'weightKg', 'bagCount', 'disposalMethod', 'handlerName', 'notes', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'binId', 'manifestCode', 'wardName', 'category', 'weightKg', 'bagCount', 'disposalMethod', 'handlerName', 'notes', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.binId)
+        && data.manifestCode is string && data.manifestCode.size() >= 4 && data.manifestCode.size() <= 32 && data.manifestCode.matches('^[A-Z0-9\\-]+$')
+        && data.wardName is string && data.wardName.size() >= 2 && data.wardName.size() <= 80
+        && isValidCategory(data.category)
+        && data.weightKg is number && data.weightKg > 0 && data.weightKg <= 500
+        && data.bagCount is int && data.bagCount >= 1 && data.bagCount <= 500
+        && data.disposalMethod is string && data.disposalMethod.size() >= 3 && data.disposalMethod.size() <= 80
+        && data.handlerName is string && data.handlerName.size() >= 2 && data.handlerName.size() <= 80
+        && data.notes is string && data.notes.size() <= 280
+        && data.status is string && data.status in ['segregated', 'pickup_scheduled', 'dispatched', 'treated']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPickupSchedule(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'routeCode', 'facilityZone', 'vehicleNumber', 'driverName', 'categories', 'totalWeightKg', 'manifestCount', 'scheduledSlot', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'routeCode', 'facilityZone', 'vehicleNumber', 'driverName', 'categories', 'totalWeightKg', 'manifestCount', 'scheduledSlot', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.routeCode is string && data.routeCode.size() >= 3 && data.routeCode.size() <= 24 && data.routeCode.matches('^[A-Z0-9\\-]+$')
+        && data.facilityZone is string && data.facilityZone.size() >= 2 && data.facilityZone.size() <= 80
+        && data.vehicleNumber is string && data.vehicleNumber.size() >= 3 && data.vehicleNumber.size() <= 32
+        && data.driverName is string && data.driverName.size() >= 2 && data.driverName.size() <= 80
+        && data.categories is list && data.categories.size() >= 1 && data.categories.size() <= 5
+        && data.categories[0] is string
+        && data.categories.hasOnly(['yellow', 'red', 'white', 'blue', 'black'])
+        && data.totalWeightKg is number && data.totalWeightKg >= 0 && data.totalWeightKg <= 10000
+        && data.manifestCount is int && data.manifestCount >= 0 && data.manifestCount <= 1000
+        && data.scheduledSlot is string && data.scheduledSlot.size() >= 4 && data.scheduledSlot.size() <= 40
+        && data.status is string && data.status in ['scheduled', 'in_transit', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && (incoming().role == 'operator' || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'facilityName', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId)
+          && isOwner(userId)
+          && isValidUserPrivateInfo(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId)
+          && isValidUserPrivateInfo(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && (isOwner(userId) || isAdmin())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    // Waste Bins Collection
+    match /waste_bins/{binId} {
+      allow get: if isVerified() && isValidId(binId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(binId)
+        && isValidWasteBin(incoming())
+        && incoming().id == binId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(binId)
+        && isValidWasteBin(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['currentWeightKg', 'bagCount', 'status', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isVerified() && isValidId(binId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Waste Manifests Collection
+    match /waste_manifests/{manifestId} {
+      allow get: if isVerified() && isValidId(manifestId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(manifestId)
+        && isValidWasteManifest(incoming())
+        && incoming().id == manifestId
+        && incoming().status == 'segregated'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (
+            exists(/databases/$(database)/documents/waste_bins/$(incoming().binId)) &&
+            get(/databases/$(database)/documents/waste_bins/$(incoming().binId)).data.ownerId == request.auth.uid
+          ) || (
+            existsAfter(/databases/$(database)/documents/waste_bins/$(incoming().binId)) &&
+            getAfter(/databases/$(database)/documents/waste_bins/$(incoming().binId)).data.ownerId == request.auth.uid
+          )
+        );
+      allow update: if isVerified() && isValidId(manifestId)
+        && isValidWasteManifest(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().binId == existing().binId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && existing().status != 'treated'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+            && (
+              (existing().status == 'segregated' && incoming().status == 'pickup_scheduled') ||
+              (existing().status == 'pickup_scheduled' && incoming().status == 'dispatched') ||
+              (existing().status == 'dispatched' && incoming().status == 'treated') ||
+              incoming().status == existing().status
+            )
+          )
+        );
+      allow delete: if isVerified() && isValidId(manifestId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Pickup Schedules Collection
+    match /pickup_schedules/{scheduleId} {
+      allow get: if isVerified() && isValidId(scheduleId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(scheduleId)
+        && isValidPickupSchedule(incoming())
+        && incoming().id == scheduleId
+        && incoming().status == 'scheduled'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(scheduleId)
+        && isValidPickupSchedule(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && existing().status != 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'totalWeightKg', 'manifestCount', 'updatedAt'])
+            && (
+              (existing().status == 'scheduled' && incoming().status == 'in_transit') ||
+              (existing().status == 'in_transit' && incoming().status == 'completed') ||
+              incoming().status == existing().status
+            )
+          )
+        );
+      allow delete: if isVerified() && isValidId(scheduleId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}

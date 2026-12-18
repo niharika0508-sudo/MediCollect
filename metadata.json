@@ -1,0 +1,8 @@
+{
+  "name": "BioSort",
+  "description": "Biomedical waste segregation, ward bin monitoring, manifest logging, and collection dispatch platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
